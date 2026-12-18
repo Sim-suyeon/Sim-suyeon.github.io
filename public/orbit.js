@@ -60,7 +60,26 @@ const INC=[0,0,0,0,0,0,0],par={x:0,y:0,tx:0,ty:0};
 const orbitPt=(i,th)=>{const a=orbitA(i),inc=INC[i%INC.length],nd=camYaw,x0=a*Math.cos(th),z0=a*Math.sin(th),y1=-z0*Math.sin(inc),z1=z0*Math.cos(inc),cn=Math.cos(nd),sn=Math.sin(nd),x2=x0*cn+z1*sn,z2=-x0*sn+z1*cn,sy=-y1*ct+z2*st,dz=y1*st+z2*ct,p=1+dz/(S*3.6);return[x2*p,sy*p,dz,p]};
 let RO=60,RI=40,RA=80;
 let VF=11,vcd=1;
-const geo=()=>{VF=W<520?9:12.5;RA=Math.min(W,H)*.165;RO=RA;RI=RA;vcd=Math.min(2,devicePixelRatio||1);vc.width=W*vcd;vc.height=H*vcd;vx2.setTransform(vcd,0,0,vcd,0,0)};
+const geo=()=>{VF=W<520?9:12.5;RA=Math.min(W,H)*.165;RO=RA;RI=RA;vcd=Math.min(2,devicePixelRatio||1);vc.width=Math.round(W*vcd);vc.height=Math.round(H*vcd);vx2.setTransform(vcd,0,0,vcd,0,0);buildAtlases()};
+/* 글자 도장: 글자마다 한 번만 그려 두고 매 프레임 복사만 한다 (fillText는 매 프레임 글꼴 조판이라 느림) */
+/* 글자 도장: 글자 모양을 처음에 한 번 픽셀로 떠 두고, 매 프레임은 픽셀 버퍼에 직접 찍은 뒤 한 번에 올린다.
+   (fillText는 매 프레임 글꼴 조판, 칸마다 drawImage는 호출이 수천 번이라 둘 다 느림) */
+let ATL={},IMG=null,PX=null,BW=0,BH=0,DW=0,DH=0,PAD=0;
+const atlas=(font,px,color,cwv,chv)=>{
+ const cwD=cwv*vcd,cellW=Math.ceil(cwD)+1,cellH=Math.ceil(chv*vcd)+2,stride=cellW+2;
+ const cv=document.createElement('canvas');cv.width=stride*95;cv.height=cellH;const g=cv.getContext('2d',{willReadFrequently:true});
+ g.font=font.replace(/^[\d.]+px/,(px*vcd)+'px');g.textBaseline='top';g.fillStyle='#fff';
+ for(let c=33;c<127;c++)g.fillText(String.fromCharCode(c),(c-32)*stride,0);
+ const d=g.getImageData(0,0,cv.width,cv.height).data,rgb=parseInt(color.slice(1),16),r=rgb>>16,gg=(rgb>>8)&255,b=rgb&255;
+ const off=[],alp=[],start=new Int32Array(96);   // 글자마다 (버퍼 안 상대 위치, 진하기)
+ for(let c=33;c<127;c++){start[c-33]=off.length;for(let y=0;y<cellH;y++)for(let x=0;x<cellW;x++){const a=d[(y*cv.width+(c-32)*stride+x)*4+3];if(a>12){off.push(y*BW+x);alp.push(a)}}}
+ start[94]=off.length;
+ return{off:Int32Array.from(off),alp:Uint8Array.from(alp),start,col:(b<<16)|(gg<<8)|r,cwD,chD:chv*vcd};
+};
+const buildAtlases=()=>{
+ DW=vc.width;DH=vc.height;PAD=Math.ceil(8*vcd)+4;BW=DW+PAD;BH=DH+PAD;
+ IMG=new ImageData(BW,BH);PX=new Uint32Array(IMG.data.buffer);
+ const fs=W<520?5:6;ATL={d:atlas(FONT,fs,'#4a4a4a',cw,chh),b:atlas(FONT,fs,'#cfcfcf',cw,chh),h:atlas(FONT,fs,'#9fe6df',cw,chh),fb:atlas(FONT2,fs*.78,'#cfcfcf',cw2,chh2),fh:atlas(FONT2,fs*.78,'#9fe6df',cw2,chh2)}};
 const orbitA=i=>{const a0=RA*1.45,a6=Math.max(a0+60,Math.min((W/2-22)/1.08,(H*.47-26)/Math.sin(TILT)/1.3));return a0+i*(a6-a0)/6};
 const satR=i=>{const t=T.c[i],f=.7+.6*Math.sqrt((t&&t._count||1)/MAXC);return Math.min(S*.034*f,(orbitA(1)-orbitA(0))*.42)};
 /* 행성마다 다른 표면: 띠, 반점, 경선, 줄무늬, 회로 격자, 구덩이, 매끈함(+고리) */
@@ -357,12 +376,15 @@ const frame=now=>{
  /* 처음 켜질 때 글자가 하나씩 드러나게 */
  if(reveal<1){for(let i=0;i<buf.length;i++){const h=(i*2654435761>>>0)%1000/1000;if(h>reveal){buf[i]=32;hbuf[i]=32;dbuf[i]=32}}for(let i=0;i<fb.length;i++){const h=(i*2654435761>>>0)%1000/1000;if(h>reveal){fb[i]=32;fhb[i]=32}}}
  /* 캔버스에 한 줄씩 찍기: 글자 덩어리를 DOM에 갈아 끼우지 않아 브라우저 배치 계산이 없음 */
- vx2.setTransform(vcd,0,0,vcd,0,0);vx2.clearRect(0,0,W,H);vx2.textBaseline='top';
- const rows=(arr,Cn,Rn,lh,font,color,al)=>{if(al<=0)return;vx2.font=font;vx2.fillStyle=color;vx2.globalAlpha=al;
-  for(let row=0;row<Rn;row++){const s0=row*Cn,sub=arr.subarray(s0,s0+Cn);let any=false;for(let k=0;k<Cn;k++)if(sub[k]!==32){any=true;break}if(!any)continue;vx2.fillText(String.fromCharCode.apply(null,sub),0,row*lh)}};
- rows(dbuf,C,R,chh,FONT,'#4a4a4a',1);
- if(stOpG>0){rows(fb,C2,R2,chh2,FONT2,'#cfcfcf',stOpG);rows(fhb,C2,R2,chh2,FONT2,'#9fe6df',stOpG)}
- rows(buf,C,R,chh,FONT,'#cfcfcf',1);rows(hbuf,C,R,chh,FONT,'#9fe6df',1);vx2.globalAlpha=1;
+ 
+ if(!PX)return;PX.fill(0);
+ const rows=(arr,Cn,Rn,A,al)=>{if(al<=0)return;const off=A.off,alp=A.alp,st=A.start,col=A.col,cwD=A.cwD,chD=A.chD,k=Math.min(1,al);
+  for(let row=0,i=0;row<Rn;row++){const yb=Math.round(row*chD);if(yb>=DH)break;const rb=yb*BW;
+   for(let c=0;c<Cn;c++,i++){const ch=arr[i];if(ch<33||ch>126)continue;const xb=Math.round(c*cwD);if(xb>=DW)continue;const base=rb+xb,g=ch-33;
+    for(let q=st[g],e=st[g+1];q<e;q++){const a=(alp[q]*k)|0,j=base+off[q];if(a>=(PX[j]>>>24))PX[j]=(a<<24)|col}}}};
+ rows(dbuf,C,R,ATL.d,1);
+ if(stOpG>0){rows(fb,C2,R2,ATL.fb,stOpG);rows(fhb,C2,R2,ATL.fh,stOpG)}
+ rows(buf,C,R,ATL.b,1);rows(hbuf,C,R,ATL.h,1);vx2.putImageData(IMG,0,0,0,0,DW,DH);
  /* 이름표 */
  const zoomed=Z>1.4&&!flight;
  const placed=[],[gx0,gy0]=proj(0,0),core=RA*1.3*Z;
