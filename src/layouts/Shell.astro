@@ -1,11 +1,13 @@
 ---
-const { tree, title = 'sim-suyeon', description = '컴퓨터공학과 신학을 공부하며 정리한 노트를 항성계로 엮은 개인 사이트' } = Astro.props;
+const { tree, title = 'sim-suyeon', description = '프로젝트 정리' } = Astro.props;
 ---
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <title>{title}</title>
 <meta name="description" content={description}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
