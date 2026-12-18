@@ -1,0 +1,207 @@
+---
+const { tree, title = 'sim-suyeon', description = '컴퓨터공학과 신학을 공부하며 정리한 노트를 항성계로 엮은 개인 사이트' } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nanum+Gothic+Coding:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style is:inline>
+/* 검은 화면, 아스키 글자는 회백색, 고른 위성과 클릭 점만 옅은 청록 */
+:root{color-scheme:dark;--bg:#000;--fg:#d8d8d8;--dim:#6c6c6c;--line:#2a2a2a;--box:#555;--acc:#9fe6df}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--fg);font:14px/1.6 'JetBrains Mono','Nanum Gothic Coding',ui-monospace,monospace}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style is:inline>
+#app{height:100dvh;display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,2.6fr);grid-template-rows:minmax(0,1fr) auto}
+#left,#right{min-height:0;overflow:auto;padding:22px 18px 16px;scrollbar-width:thin;scrollbar-color:#333 transparent}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+.lab{color:var(--dim);font-size:12px;margin:0 0 12px}
+.lab b{color:var(--fg);font-weight:400}
+#stage{position:relative;overflow:hidden;cursor:default}
+#stage pre{position:absolute;inset:0;margin:0;white-space:pre;font:7px/7px 'JetBrains Mono',ui-monospace,monospace;pointer-events:none}
+#vc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fine{color:#cfcfcf}#fineH{color:var(--acc)}
+#ascii{color:#cfcfcf}#hl{color:var(--acc)}#dim{color:#4a4a4a}
+.sat{position:absolute;left:0;top:0;background:none;border:0;padding:2px 4px;font-size:12.5px;color:#6fcfc6;cursor:pointer;white-space:nowrap;will-change:transform}
+.sat:hover,.sat.on{color:#d6fffb}
+.sat.on{font-weight:700}
+.sat.big{font-size:15px;color:var(--acc);letter-spacing:.06em}
+.sat.moon{color:#7fd6cd;font-size:11.5px;visibility:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+.sr:focus{width:auto;height:auto;clip:auto;left:12px;top:12px;background:#000;border:1px solid var(--acc);padding:4px 8px}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#links .bx{pointer-events:auto;cursor:pointer}
+#links rect{fill:#000;stroke:#666}
+#links .bx:hover rect{stroke:var(--acc)}
+#links .on rect{stroke:var(--acc)}
+#links .here rect{stroke:var(--acc);stroke-width:1.6}
+#links line,#links path{stroke:#777;fill:none}
+#links .ln-on{stroke:var(--acc)}
+#links text{font:11.5px 'JetBrains Mono',monospace;fill:#ddd}
+#links .k{font:10px 'Nanum Gothic Coding',monospace;fill:#777}
+#links .f rect{stroke-dasharray:3 3}
+#hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--dim);font-size:12px;pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+</style>
+<main id="app">
+  <section id="left" aria-label="폴더 구조와 프로필">
+<style is:inline>
+.path{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.path span{color:var(--acc)}
+.tree{overflow-x:auto;overflow-y:visible;padding:4px 0 6px}
+.fan ul{position:relative;display:flex;justify-content:center;margin:0;padding:18px 0 0}
+.fan>ul{padding-top:0}
+.fan li{list-style:none;position:relative;padding:18px 5px 0;text-align:center}
+.fan>ul>li{padding-top:0}
+.fan li::before,.fan li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1px solid var(--box)}
+.fan li::after{right:auto;left:50%;border-left:1px solid var(--box)}
+.fan>ul>li::before,.fan>ul>li::after{display:none}
+.fan li:only-child::before{display:none}
+.fan li:only-child::after{border-top:0;width:0}
+.fan li:first-child::before,.fan li:last-child::after{border-top:0}
+.fan li:first-child::after{border-top:1px solid var(--box)}
+.fan li:last-child::before{border-right:1px solid var(--box)}
+.fan li:only-child::before,.fan li:only-child::after{border-top:0}
+.fan ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1px solid var(--box)}
+.nb{display:inline-block;border:1px solid var(--box);background:#000;padding:6px 9px;font-size:12px;line-height:1.35;cursor:pointer;text-align:center}
+.nb small{display:block;color:var(--dim);font-family:'Nanum Gothic Coding',monospace}
+.nb.top{border-color:var(--fg);cursor:default}
+button.nb:hover{border-color:var(--acc);color:var(--acc)}
+.comb{margin:0 0 0 22px;padding:0 0 0 14px;list-style:none;border-left:1px solid var(--box)}
+.comb li{position:relative;padding:5px 0 5px 16px}
+.comb li::before{content:'';position:absolute;left:-14px;top:50%;width:26px;border-top:1px solid var(--box)}
+.comb li:last-child::after{content:'';position:absolute;left:-15px;top:50%;bottom:0;width:2px;background:#000}
+.stem{width:1px;height:14px;background:var(--box);margin-left:22px}
+.loc{position:relative;padding:14px 0 10px}
+.loc .me{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid var(--fg);background:#000;color:var(--dim);font-size:11.5px;cursor:pointer;margin-left:4px}
+.loc .me:hover{border-color:var(--acc);color:var(--acc)}
+.loc .me.here{border-color:var(--acc);color:var(--acc)}
+.loc>.tri{position:absolute;left:24px;top:0;font-size:9px;color:var(--acc)}
+.lt{list-style:none;margin:0 0 0 30px;padding:6px 0 0 0;border-left:1px solid var(--box)}
+.lt .lt{margin-left:18px}
+.lt li{position:relative;padding:4px 0 4px 14px}
+.lt li::before{content:'';position:absolute;left:0;top:22px;width:12px;border-top:1px solid var(--box)}
+.lt li:last-child::after{content:'';position:absolute;left:-1px;top:23px;bottom:0;width:2px;background:#000}
+.ln{position:relative;display:inline-block;background:#000;border:1px solid var(--line);padding:4px 9px;cursor:pointer;font-size:12.5px;line-height:1.35;color:#9a9a9a;text-align:left;white-space:nowrap}
+.ln small{display:block;color:#5f5f5f;font-family:'Nanum Gothic Coding',monospace;font-size:10.5px}
+.ln:hover{border-color:var(--box);color:var(--fg)}
+.ln.doc{border-style:dashed}
+.ln.on{color:#cfeee9;border-color:#3d5b58}
+.ln.here{color:var(--acc);border-color:var(--acc)}
+.ln.here small{color:#79b9b2}
+.ln .tri{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:8px;color:var(--acc);line-height:1}
+.empty{color:var(--dim);font-size:12.5px}
+</style>
+    <button type="button" id="sheetH" aria-expanded="false" aria-controls="left"><i></i><span id="sheetCrumb">~ 구조 보기</span></button>
+    <div id="leftHome">
+    <p class="lab">구조 <b id="lp"></b></p>
+    <div class="path"><button type="button" class="nb" id="upB" style="padding:3px 9px">← 뒤로</button><span id="crumb"></span></div>
+    <div class="tree" id="tree"></div>
+<style is:inline>
+.prof{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
+.me{width:64px;height:64px;border-radius:50%;border:1px solid var(--fg);margin:0 auto;display:grid;place-items:center;font-size:11px;color:var(--dim)}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:relative;padding-top:26px;margin-top:0}
+.cols::before{content:'';position:absolute;top:0;left:12.5%;right:12.5%;height:14px;border:1px solid var(--box);border-bottom:0;border-radius:14px 14px 0 0}
+.cols::after{content:'';position:absolute;top:-10px;left:50%;height:10px;border-left:1px solid var(--box)}
+.col{border:1px solid var(--box);min-height:150px;padding:8px;font-size:12px;position:relative}
+.col::before{content:'';position:absolute;top:-13px;left:50%;height:12px;border-left:1px solid var(--box)}
+.col b{display:block;font-weight:400;margin-bottom:6px}
+.col i{display:block;height:6px;background:#1c1c1c;margin:7px 0}
+.pic{border:1px dashed var(--box);height:74px;display:grid;place-items:center;color:var(--dim);margin-bottom:6px}
+.note{color:var(--dim);font-size:11.5px;margin:10px 0 0}
+</style>
+    </div>
+<style is:inline>
+#app{transition:grid-template-columns .55s cubic-bezier(.3,.7,.2,1)}
+#app.reading{grid-template-columns:minmax(380px,1.35fr) minmax(0,1.6fr)}
+#reader{display:none}
+#app.reading #reader{display:block}#app.reading #leftHome{display:none}
+.rbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.rbar span{color:var(--acc);font-size:12.5px}
+#reader h1{font:700 clamp(24px,2.4vw,32px)/1.25 'Noto Sans KR','Nanum Gothic Coding',sans-serif;margin:0 0 8px}
+#reader .meta{color:var(--dim);font-size:12px;margin:0 0 26px}
+#reader .body{font:15.5px/1.85 'Noto Sans KR','Nanum Gothic Coding',sans-serif;color:#d2d2d2;max-width:64ch}
+#reader .body h2{font:700 18px/1.4 'Noto Sans KR',sans-serif;color:#eee;margin:28px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+#reader .body p{margin:0 0 14px}
+#reader .body pre{background:#0b0b0b;border:1px solid var(--line);padding:12px 14px;overflow-x:auto;font:13px/1.6 'JetBrains Mono',monospace;color:#bfe9e4}
+#reader .ph{border:1px dashed var(--box);padding:10px 14px;color:var(--dim);font-size:13px}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+.pn button{background:none;border:1px solid var(--box);padding:8px 12px;min-height:40px;cursor:pointer;font-size:12.5px;max-width:48%;text-align:left}
+.pn button:hover{border-color:var(--acc);color:var(--acc)}
+.card.cur{border-color:var(--acc)}.card.cur b{color:var(--acc)}
+@media (max-width:860px){#app.reading #reader{position:fixed;inset:0;z-index:6;background:#000;overflow:auto;padding:20px 18px 90px}}
+</style>
+    <article id="reader" aria-live="polite">
+      <div class="rbar"><button type="button" class="nb" id="closeDoc" style="padding:4px 10px">← 목록으로</button><span id="rCrumb"></span></div>
+      <h1 id="dTitle"></h1>
+      <p class="meta" id="dMeta"></p>
+      <div class="body" id="dBody"></div>
+      <nav class="pn" id="dNav" aria-label="같은 폴더의 다른 글"></nav>
+    </article>
+  </section>
+
+  <section id="stage" aria-label="항성과 위성: 위성 하나가 폴더 하나">
+    <canvas id="vc" aria-hidden="true"></canvas>
+    <div id="sats"></div><svg id="links" aria-label="고른 위성의 하위 구조"></svg>
+    <div id="hint">위성을 누르면 그 폴더로 들어가요</div>
+  </section>
+
+
+
+<style is:inline>
+#bar{grid-column:1/-1;border-top:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 24px}
+#cmd{flex:1;display:flex;align-items:baseline;gap:8px}
+#cmd label{white-space:nowrap;flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis}
+.pu{color:#93c47d}.pp{color:var(--acc)}
+#cin{flex:1;background:none;border:0;color:var(--fg);font:inherit;padding:4px 0;outline:none;caret-color:var(--acc)}
+#out{color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.nav{display:flex;gap:8px}
+.nav button{background:#000;border:1px solid var(--box);padding:8px 14px;min-height:40px;cursor:pointer}
+.nav button:hover{border-color:var(--acc);color:var(--acc)}
+.nav button:disabled{opacity:.35;cursor:default;border-color:var(--box);color:var(--fg)}
+#sheetH{display:none}
+/* 휴대폰: 항성계를 화면 가득, 구조 트리는 아래에서 끌어올리는 시트 */
+@media (max-width:860px){
+ body{overflow:hidden}
+ #app{display:block;height:100dvh}
+ #stage{position:fixed;left:0;right:0;top:0;bottom:var(--barH,58px);height:auto}
+ #left{position:fixed;left:0;right:0;bottom:var(--barH,58px);height:72dvh;z-index:4;background:rgba(0,0,0,.96);border:0;border-top:1px solid #333;border-radius:14px 14px 0 0;transform:translateY(calc(100% - 56px));transition:transform .38s cubic-bezier(.3,.7,.2,1);overflow:auto;padding:0 16px 20px;touch-action:pan-y}
+ #left.open{transform:none}
+ #sheetH{display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0;z-index:2;width:calc(100% + 32px);margin:0 -16px 6px;padding:8px 16px 10px;background:#000;border:0;border-radius:14px 14px 0 0;cursor:pointer}
+ #sheetH i{width:38px;height:4px;border-radius:2px;background:#444}
+ #sheetH span{font-size:12.5px;color:var(--acc);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #bar{position:fixed;left:0;right:0;bottom:0;background:#000;flex-wrap:wrap;gap:6px 10px;padding:8px 12px;z-index:5}
+ #out{max-width:100%;order:3;flex-basis:100%}
+ #cin{font-size:16px}
+ .nav button{padding:6px 10px;min-height:38px}
+ #hint{bottom:70px}
+ #app.reading #left{transform:none;top:0;bottom:0;height:auto;border-radius:0;z-index:6;padding:0}
+ #app.reading #sheetH{display:none}
+}
+</style>
+  <div id="bar">
+    <form id="cmd" autocomplete="off"><label for="cin" id="prompt"></label><input id="cin" spellcheck="false" autocapitalize="off" aria-label="명령 입력" placeholder="help  ·  / 를 누르면 검색"></form>
+    <span id="out"></span>
+    <div class="nav"><button type="button" id="backB">← 뒤로</button><button type="button" id="homeB">처음으로</button></div>
+  </div>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<slot />
+<script is:inline define:vars={{ tree }}>window.SITE_TREE = tree; window.SITE_ROUTING = 'path';</script>
+<script is:inline src="/orbit.js"></script>
+</body>
+</html>

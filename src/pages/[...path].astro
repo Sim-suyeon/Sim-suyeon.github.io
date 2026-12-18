@@ -1,0 +1,29 @@
+---
+import { render } from 'astro:content';
+import Shell from '../layouts/Shell.astro';
+import { buildTree, folderPaths } from '../lib';
+import folders from '../data/folders.json';
+
+// 처음 화면, 폴더마다, 글마다 정적 페이지를 하나씩 만든다.
+// 그래서 /infra/kubernetes/ 같은 주소로 바로 들어와도 그 위치에서 열린다.
+export async function getStaticPaths() {
+  const { tree, docs } = await buildTree();
+  return [
+    { params: { path: undefined }, props: { tree, doc: null, title: 'sim-suyeon' } },
+    ...folderPaths(tree).map((p) => ({
+      params: { path: p },
+      props: { tree, doc: null, title: `${(folders as Record<string, string>)[p] ?? p} · sim-suyeon` },
+    })),
+    ...docs.map(({ id, entry }) => ({
+      params: { path: id },
+      props: { tree, doc: entry, title: `${entry.data.title} · sim-suyeon` },
+    })),
+  ];
+}
+
+const { tree, doc, title } = Astro.props;
+const Content = doc ? (await render(doc)).Content : null;
+---
+<Shell tree={tree} title={title}>
+  {Content && <template id="docHTML"><Content /></template>}
+</Shell>

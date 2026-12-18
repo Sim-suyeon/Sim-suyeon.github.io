@@ -1,0 +1,22 @@
+{
+  "infra": "인프라",
+  "infra/kubernetes": "쿠버네티스",
+  "infra/kubernetes/scheduling": "스케줄링",
+  "infra/kubernetes/controllers": "컨트롤러",
+  "infra/kubernetes/networking": "네트워킹",
+  "infra/kubernetes/networking/cni": "CNI",
+  "research": "연구",
+  "research/sdi": "모빌리티 SDI",
+  "research/edge-ai": "엣지 AI",
+  "research/papers": "논문",
+  "network": "네트워크",
+  "linux": "리눅스",
+  "linux/preempt-rt": "RT 커널",
+  "embedded": "임베디드",
+  "embedded/raspberry-pi": "라즈베리파이",
+  "embedded/npu": "NPU",
+  "projects": "프로젝트",
+  "projects/datacat": "DataCat",
+  "theology": "신학",
+  "theology/ai-ethics": "AI 윤리신학"
+}
